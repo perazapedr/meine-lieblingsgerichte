@@ -2,8 +2,9 @@
   'use strict';
 
   const STORAGE_KEY = 'meine_lieblingsgerichte_recipes_v1';
+  const SEEDED_KEY = 'meine_lieblingsgerichte_seeded_v1';
 
-  // Exact 7 color themes extracted directly from Meine Lieblingsgerichte.pdf
+  // Exact 7 color themes extracted directly from Meine Lieblingsgerichte.pdf + salad green
   const COLOR_THEMES = [
     { id: 'orange', name: 'Aprikose',  main: '#f4a261', dark: '#e76f51', border: '#f7d6b8' },
     { id: 'red',    name: 'Tomate',    main: '#e63946', dark: '#b52430', border: '#f5c6ca' },
@@ -12,6 +13,7 @@
     { id: 'gold',   name: 'Gold',      main: '#e9c46a', dark: '#c99e36', border: '#f5e5b8' },
     { id: 'brown',  name: 'Ofenbraun', main: '#c06c3b', dark: '#934e26', border: '#ebd1c2' },
     { id: 'salmon', name: 'Lachs',     main: '#f28482', dark: '#d65a58', border: '#f9d1d0' },
+    { id: 'green',  name: 'Salatgrün', main: '#52b788', dark: '#2d6a4f', border: '#c7ead9' },
   ];
 
   const QUICK_EMOJIS = [
@@ -83,6 +85,15 @@
       subtitle: '(mit Knoblauch, Zitronenscheiben & Olivenöl)',
       emojis: '🐟 🧄 🍋 🫒',
       themeId: 'salmon',
+      instructions: '',
+      videos: [],
+    },
+    {
+      id: 'default-8',
+      title: 'Nudelsalat',
+      subtitle: '(mit Blattsalat, Feta, Eier, Gurke, Zucchini, Pilze etc.)',
+      emojis: '🥗 🧀 🥚 🍄',
+      themeId: 'green',
       instructions: '',
       videos: [],
     },
@@ -180,10 +191,42 @@
   function loadRecipes() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved) return cloneDefaults();
+      const seededRaw = localStorage.getItem(SEEDED_KEY);
+      const seededIds = new Set(
+        seededRaw
+          ? JSON.parse(seededRaw)
+          : ['default-1', 'default-2', 'default-3', 'default-4', 'default-5', 'default-6', 'default-7']
+      );
+
+      if (!saved) {
+        const defaults = cloneDefaults();
+        DEFAULT_RECIPES.forEach((r) => seededIds.add(r.id));
+        localStorage.setItem(SEEDED_KEY, JSON.stringify(Array.from(seededIds)));
+        return defaults;
+      }
+
       const parsed = JSON.parse(saved);
       if (!Array.isArray(parsed)) return cloneDefaults();
-      return parsed.map(sanitizeRecipe);
+      const list = parsed.map(sanitizeRecipe);
+
+      // Append newly added default recipes once for existing users without overwriting their data
+      let changed = false;
+      const existingIds = new Set(list.map((r) => r.id));
+      DEFAULT_RECIPES.forEach((def) => {
+        if (!seededIds.has(def.id)) {
+          seededIds.add(def.id);
+          if (!existingIds.has(def.id)) {
+            list.push({ ...def, videos: [] });
+            changed = true;
+          }
+        }
+      });
+
+      localStorage.setItem(SEEDED_KEY, JSON.stringify(Array.from(seededIds)));
+      if (changed) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      }
+      return list;
     } catch {
       return cloneDefaults();
     }
