@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Meine Lieblingsgerichte</title>
+  <meta name="description" content="Was ich am liebsten koche &amp; genieße – meine persönliche Rezeptsammlung mit Anleitungen und Video-Links." />
+  <meta name="theme-color" content="#fffbf5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Lieblingsgerichte" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="page">
+    <!-- Exact PDF Header Card -->
+    <header class="hero-card">
+      <div class="hero-emojis" aria-hidden="true">
+        <span>👩‍🍳</span>
+        <span>✨</span>
+        <span>🍝</span>
+        <span>🌿</span>
+        <span>💛</span>
+      </div>
+      <h1 class="hero-title">Meine Lieblingsgerichte</h1>
+      <p class="hero-subtitle">Was ich am liebsten koche &amp; genieße</p>
+    </header>
+
+    <!-- Recipe Cards List (exact PDF geometry & colors) -->
+    <section class="recipe-list" id="recipeList" aria-label="Liste der Lieblingsgerichte"></section>
+
+    <!-- Subtle matching Add Recipe Button -->
+    <button type="button" class="add-recipe-btn" id="openAddModalBtn">
+      <span class="add-recipe-plus" aria-hidden="true">+</span>
+      <span>Neues Rezept hinzufügen</span>
+    </button>
+
+    <!-- Discreet Local Storage & Backup Footer -->
+    <footer class="page-footer">
+      <p class="storage-note">
+        <span aria-hidden="true">💾</span>
+        Automatisch lokal auf diesem Gerät gespeichert
+      </p>
+      <div class="footer-actions">
+        <button type="button" class="footer-link" id="exportBtn">Backup speichern</button>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <button type="button" class="footer-link" id="importBtn">Backup laden</button>
+        <input type="file" id="importFileInput" accept="application/json,.json" hidden />
+      </div>
+    </footer>
+  </main>
+
+  <!-- Recipe Detail Modal (View / Auto-save Instructions / Manage Video Links) -->
+  <div class="modal-backdrop" id="detailModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-sheet detail-sheet">
+      <div class="detail-header" id="detailHeader">
+        <div class="detail-header-top">
+          <div class="detail-badge" id="detailNumber">1</div>
+          <div class="detail-title-group">
+            <h2 class="detail-title" id="detailTitle"></h2>
+            <p class="detail-subtitle" id="detailSubtitle"></p>
+          </div>
+          <button type="button" class="icon-close-btn" id="closeDetailBtn" aria-label="Schließen">✕</button>
+        </div>
+        <div class="detail-emojis" id="detailEmojis"></div>
+      </div>
+
+      <div class="modal-body">
+        <!-- Instructions Section (Auto-saves while typing!) -->
+        <section class="detail-section">
+          <div class="section-head">
+            <label for="detailInstructions" class="section-label">
+              <span aria-hidden="true">📝</span> Anleitung &amp; Zutaten
+            </label>
+            <span class="autosave-pill" id="autosaveStatus" aria-live="polite">Lokal gespeichert</span>
+          </div>
+          <textarea
+            id="detailInstructions"
+            class="instructions-textarea"
+            rows="6"
+            placeholder="Schreibe hier deine Zutaten, Tipps und Schritt-für-Schritt-Anleitung auf … (wird automatisch auf deinem Handy gespeichert)"
+          ></textarea>
+        </section>
+
+        <!-- Video Links Section -->
+        <section class="detail-section">
+          <div class="section-head">
+            <h3 class="section-label">
+              <span aria-hidden="true">🎬</span> Video-Links
+            </h3>
+            <span class="section-count" id="videoCount"></span>
+          </div>
+
+          <div class="video-list" id="detailVideoList"></div>
+
+          <form class="video-add-form" id="addVideoForm" novalidate>
+            <input
+              type="url"
+              id="videoUrlInput"
+              class="text-input"
+              placeholder="Video-Link einfügen (YouTube, TikTok, Instagram …)"
+              inputmode="url"
+              autocomplete="off"
+              required
+            />
+            <div class="video-add-row">
+              <input
+                type="text"
+                id="videoLabelInput"
+                class="text-input"
+                placeholder="Beschreibung (optional, z. B. Original Rezept)"
+                maxlength="80"
+              />
+              <button type="submit" class="btn btn-primary btn-compact">+ Link</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Recipe Management Footer -->
+        <div class="detail-actions">
+          <div class="detail-actions-left">
+            <button type="button" class="btn btn-ghost" id="moveUpBtn" title="Nach oben verschieben">↑</button>
+            <button type="button" class="btn btn-ghost" id="moveDownBtn" title="Nach unten verschieben">↓</button>
+            <button type="button" class="btn btn-secondary" id="editRecipeBtn">Bearbeiten</button>
+          </div>
+          <button type="button" class="btn btn-danger-ghost" id="deleteRecipeBtn">Löschen</button>
+        </div>
+
+        <div class="delete-confirm" id="deleteConfirmBox" hidden>
+          <span>Dieses Gericht wirklich löschen?</span>
+          <div class="delete-confirm-btns">
+            <button type="button" class="btn btn-ghost btn-compact" id="cancelDeleteBtn">Abbrechen</button>
+            <button type="button" class="btn btn-danger btn-compact" id="confirmDeleteBtn">Ja, löschen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Recipe Modal -->
+  <div class="modal-backdrop" id="editorModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="editorModalTitle">
+    <div class="modal-sheet editor-sheet">
+      <div class="editor-header">
+        <h2 id="editorModalTitle">Neues Rezept</h2>
+        <button type="button" class="icon-close-btn icon-close-dark" id="closeEditorBtn" aria-label="Schließen">✕</button>
+      </div>
+
+      <form id="recipeForm" class="modal-body" novalidate>
+        <div class="form-group">
+          <label for="recipeTitleInput" class="form-label">Name des Gerichts *</label>
+          <input
+            type="text"
+            id="recipeTitleInput"
+            class="text-input"
+            placeholder="z. B. Pasta al Pesto"
+            maxlength="90"
+            required
+          />
+          <p class="field-error" id="titleError" hidden>Bitte gib einen Namen für das Gericht ein.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="recipeSubtitleInput" class="form-label">Untertitel / Hinweis (optional)</label>
+          <input
+            type="text"
+            id="recipeSubtitleInput"
+            class="text-input"
+            placeholder="z. B. (mit frischem Basilikum &amp; Pinienkernen)"
+            maxlength="120"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="recipeEmojisInput" class="form-label">Emojis</label>
+          <input
+            type="text"
+            id="recipeEmojisInput"
+            class="text-input emoji-input"
+            placeholder="z. B. 🍝 🌿 🧀"
+            maxlength="32"
+          />
+          <div class="emoji-picker" id="emojiPicker" aria-label="Schnellauswahl Emojis"></div>
+        </div>
+
+        <div class="form-group">
+          <span class="form-label">Kartenfarbe</span>
+          <div class="color-picker" id="colorPicker" role="radiogroup" aria-label="Kartenfarbe wählen"></div>
+        </div>
+
+        <div class="form-group" id="editorInstructionsGroup">
+          <label for="recipeInstructionsInput" class="form-label">Anleitung &amp; Zutaten (optional)</label>
+          <textarea
+            id="recipeInstructionsInput"
+            class="instructions-textarea"
+            rows="4"
+            placeholder="Zutaten oder Zubereitungsschritte … (kannst du auch später jederzeit ergänzen)"
+          ></textarea>
+        </div>
+
+        <div class="form-group" id="editorVideoGroup">
+          <label for="recipeVideoUrlInput" class="form-label">Video-Link (optional)</label>
+          <input
+            type="url"
+            id="recipeVideoUrlInput"
+            class="text-input"
+            placeholder="https://youtube.com/… oder TikTok / Instagram Link"
+            inputmode="url"
+            autocomplete="off"
+          />
+          <input
+            type="text"
+            id="recipeVideoLabelInput"
+            class="text-input mt-8"
+            placeholder="Video-Titel (optional)"
+            maxlength="80"
+          />
+        </div>
+
+        <div class="editor-actions">
+          <button type="button" class="btn btn-ghost" id="cancelEditorBtn">Abbrechen</button>
+          <button type="submit" class="btn btn-primary" id="saveRecipeBtn">Rezept speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
